@@ -1099,6 +1099,56 @@ const TEMPLATES = [{
     level: "Phrase",
     track: "Power BI",
     text: "[Profit] / [Rev]"
+  },
+  // Joins, aggregations & data-quality patterns — the everyday shapes of migration/reconciliation work
+  {
+    level: "Phrase",
+    track: "SQL",
+    text: "JOIN orders o ON c.id = o.customer_id"
+  }, {
+    level: "Phrase",
+    track: "SQL",
+    text: "LEFT JOIN orders o ON c.id = o.customer_id"
+  }, {
+    level: "Phrase",
+    track: "SQL",
+    text: "GROUP BY status HAVING COUNT(*) > 1"
+  }, {
+    level: "Phrase",
+    track: "SQL",
+    text: "WHERE o.id IS NULL"
+  }, {
+    level: "Phrase",
+    track: "Python",
+    text: '.groupby("region")["revenue"].sum()'
+  }, {
+    level: "Phrase",
+    track: "Python",
+    text: 'pd.merge(orders, customers, on="id")'
+  }, {
+    level: "Phrase",
+    track: "Python",
+    text: '.str.strip().str.lower()'
+  }, {
+    level: "Phrase",
+    track: "Python",
+    text: '.fillna(0)'
+  }, {
+    level: "Phrase",
+    track: "Excel",
+    text: '=COUNTIF(A:A, "Active")'
+  }, {
+    level: "Phrase",
+    track: "Excel",
+    text: "=ISBLANK(A2)"
+  }, {
+    level: "Phrase",
+    track: "Excel",
+    text: "=ISNUMBER(A2)"
+  }, {
+    level: "Phrase",
+    track: "Excel",
+    text: '=XLOOKUP(A2, B:B, C:C)'
   }, {
     level: "Line",
     track: "SQL",
@@ -1131,6 +1181,82 @@ const TEMPLATES = [{
     level: "Line",
     track: "Excel",
     text: '=IF(B2 > 0, "yes", "no")'
+  },
+  // Joins — SELECT/keep-all/find-unmatched/join+aggregate, the core data-migration reconciliation moves
+  {
+    level: "Line",
+    track: "SQL",
+    text: "SELECT c.name, o.amount FROM customers c JOIN orders o ON c.id = o.customer_id;"
+  }, {
+    level: "Line",
+    track: "SQL",
+    text: "SELECT * FROM customers c LEFT JOIN orders o ON c.id = o.customer_id;"
+  }, {
+    level: "Line",
+    track: "SQL",
+    text: "SELECT c.id FROM customers c LEFT JOIN orders o ON c.id = o.customer_id WHERE o.id IS NULL;"
+  }, {
+    level: "Line",
+    track: "SQL",
+    text: "SELECT c.name, SUM(o.amount) FROM customers c JOIN orders o ON c.id = o.customer_id GROUP BY c.name;"
+  },
+  // Aggregations — grouped counts, filtered groups, and multi-aggregate rollups
+  {
+    level: "Line",
+    track: "SQL",
+    text: "SELECT status, COUNT(*) AS n FROM customers GROUP BY status;"
+  }, {
+    level: "Line",
+    track: "SQL",
+    text: "SELECT status, COUNT(*) AS n FROM customers GROUP BY status HAVING COUNT(*) > 1;"
+  }, {
+    level: "Line",
+    track: "SQL",
+    text: "SELECT region, COUNT(*), SUM(amt), AVG(amt) FROM orders GROUP BY region;"
+  },
+  // Python pandas — the recurring merge/group/clean/null-handling moves in day-to-day analyst work
+  {
+    level: "Line",
+    track: "Python",
+    text: 'df.groupby("region")["revenue"].sum()'
+  }, {
+    level: "Line",
+    track: "Python",
+    text: 'pd.merge(orders, customers, on="customer_id")'
+  }, {
+    level: "Line",
+    track: "Python",
+    text: 'df["region"] = df["region"].str.strip().str.lower()'
+  }, {
+    level: "Line",
+    track: "Python",
+    text: 'df[df["region"].str.contains("West")]'
+  }, {
+    level: "Line",
+    track: "Python",
+    text: 'df["revenue"] = df["revenue"].fillna(0)'
+  }, {
+    level: "Line",
+    track: "Python",
+    text: 'df.dropna(subset=["email"])'
+  },
+  // Excel — lookup, conditional counting/summing, and the ISBLANK/ISNUMBER data-quality checks migrations run on
+  {
+    level: "Line",
+    track: "Excel",
+    text: '=XLOOKUP(A2, Products!A:A, Products!D:D)'
+  }, {
+    level: "Line",
+    track: "Excel",
+    text: '=COUNTIFS(A:A, "Active", B:B, ">100")'
+  }, {
+    level: "Line",
+    track: "Excel",
+    text: '=SUMIFS(C:C, A:A, "West", B:B, ">100")'
+  }, {
+    level: "Line",
+    track: "Excel",
+    text: '=IF(ISBLANK(A2), "Missing", A2)'
   }, {
     level: "Line",
     track: "Excel",
