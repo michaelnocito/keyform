@@ -160,6 +160,8 @@
   .kf-hint{margin:.35rem auto 0;color:var(--warm);font-size:.78rem;background:var(--warm-bg);border:1px solid var(--warm-bd);border-left:3px solid var(--warm);border-radius:6px;padding:.3rem .6rem;display:inline-block;animation:fade .25s ease;max-width:520px;}
   /* keystroke counter (drill + snippet) */
   .kf-counter{font-family:var(--mono);font-size:.62rem;color:var(--dim);letter-spacing:.04em;margin-bottom:.2rem;}
+  .kf-shuffle{font-family:inherit;font-size:.7rem;font-weight:600;color:var(--accent-d);background:var(--accent-bg);border:1px solid var(--accent-bd);border-radius:999px;padding:.25rem .65rem;cursor:pointer;transition:.15s;}
+  .kf-shuffle:hover{background:var(--accent);color:#fff;}
   .kf-counter b{color:var(--ink);}
   /* speech toggle in controls */
   .kf-mute.speech{font-size:.9rem;}
@@ -353,19 +355,27 @@
   .kf-visit-chip{position:relative;display:flex;align-items:flex-start;gap:.55rem;padding:.45rem .6rem;border-radius:9px;background:var(--panel);border:1px solid var(--line);animation:fade .4s ease;}
   .kf-visit-chip.rarity-uncommon{border-color:#c9a94a;background:linear-gradient(180deg,#fffdf6,var(--panel));}
   .kf-visit-chip.rarity-rare{border-color:#a855f7;background:linear-gradient(180deg,#faf5ff,var(--panel));box-shadow:0 0 0 1px rgba(168,85,247,.15);}
-  .kf-visit-new{position:absolute;top:-7px;right:-6px;background:var(--accent);color:#fff;font-size:.58rem;font-weight:800;letter-spacing:.04em;padding:.12rem .38rem;border-radius:999px;box-shadow:0 2px 6px rgba(47,109,240,.4);}
+  .kf-visit-new{position:absolute;top:-7px;right:-6px;background:var(--accent);color:#fff;font-size:.58rem;font-weight:800;letter-spacing:.04em;padding:.12rem .38rem;border-radius:999px;box-shadow:0 2px 6px rgba(47,109,240,.4);animation:newpop .5s cubic-bezier(.2,1.6,.4,1);}
   .kf-visit-emoji{font-size:1.3rem;line-height:1.3;}
-  .kf-visit-name{font-weight:700;font-size:.82rem;color:var(--ink);text-transform:capitalize;}
+  .kf-visit-name{font-weight:700;font-size:.82rem;color:var(--ink);text-transform:capitalize;display:flex;align-items:center;gap:.4rem;}
   .kf-visit-fact{font-size:.7rem;color:var(--dim);line-height:1.4;margin-top:.1rem;}
+  .kf-rarity-tag{font-size:.58rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);background:var(--sheet-head);border:1px solid var(--line);border-radius:999px;padding:.05rem .4rem;}
+  .rarity-uncommon .kf-rarity-tag{color:#8a6d1f;border-color:#c9a94a;background:#fffdf6;}
+  .rarity-rare .kf-rarity-tag{color:#7c3aed;border-color:#a855f7;background:#faf5ff;}
+  @keyframes newpop{0%{transform:scale(0);}60%{transform:scale(1.25);}100%{transform:scale(1);}}
   /* Field Journal — a Pokédex-style collection grid of every visitor species */
-  .kf-journal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.5rem;}
-  .kf-journal-entry{text-align:center;padding:.55rem .4rem;border-radius:9px;background:var(--sheet-head);border:1px solid var(--line);opacity:.55;}
-  .kf-journal-entry.found{opacity:1;background:var(--panel);}
+  .kf-journal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:.5rem;}
+  .kf-journal-entry{text-align:center;padding:.55rem .4rem;border-radius:9px;background:var(--sheet-head);border:1px solid var(--line);opacity:.55;cursor:default;transition:.12s;}
+  .kf-journal-entry.found{opacity:1;background:var(--panel);cursor:pointer;}
+  .kf-journal-entry.found:hover,.kf-journal-entry.found:focus-visible{transform:translateY(-2px);box-shadow:0 4px 10px -2px rgba(20,30,50,.14);}
+  .kf-journal-entry:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
   .kf-journal-entry.found.rarity-uncommon{border-color:#c9a94a;}
   .kf-journal-entry.found.rarity-rare{border-color:#a855f7;}
   .kf-journal-emoji{display:block;font-size:1.4rem;margin-bottom:.15rem;}
   .kf-journal-name{font-size:.66rem;font-weight:700;color:var(--ink);text-transform:capitalize;line-height:1.25;}
   .kf-journal-fact{font-size:.6rem;color:var(--dim);margin-top:.2rem;line-height:1.3;}
+  .kf-journal-hint{font-size:.58rem;color:var(--dim);margin-top:.2rem;line-height:1.25;opacity:.85;}
+  @media (max-width:420px){ .kf-journal-grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));} }
   /* Unlock toast (bottom-right, auto-dismisses) */
   .kf-unlock-toast{position:fixed;bottom:1.5rem;right:1.5rem;z-index:60;background:var(--panel);border:1px solid var(--good-bd);border-left:4px solid var(--good);border-radius:12px;box-shadow:0 8px 28px -8px rgba(26,127,55,.3);padding:.6rem .85rem .55rem;max-width:270px;cursor:pointer;animation:fade .4s ease;}
   .kf-unlock-head{font-weight:700;font-size:.82rem;color:var(--good);margin:0 0 .12rem;}
@@ -909,6 +919,15 @@ function diagnose(targetCh,actualCh){
   return `Not quite — aim for ${label(targetCh)}${t.shift?" (with Shift)":""}.`;
 }
 
+// A "day" boundary in the user's own local calendar, not UTC — toISOString() rolls over
+// at UTC midnight, which lands mid-afternoon/evening for most US timezones and would flip
+// the return-streak and garden's daily-visitor roll at a confusing, non-midnight moment.
+const localDateStr=(d)=>{
+  const dt=d||new Date();
+  const y=dt.getFullYear(), m=String(dt.getMonth()+1).padStart(2,"0"), day=String(dt.getDate()).padStart(2,"0");
+  return `${y}-${m}-${day}`;
+};
+
 /* ── persistence (localStorage; safe-fails on file:// or private mode) ── */
 const KEY="keygarden.v1";
 const store={
@@ -1260,8 +1279,8 @@ function App(){
   useEffect(()=>{VOICE_ON=voiceOn;store.save({voiceOn});},[voiceOn]); // speech toggle syncs the module flag
   // count this visit; the day-streak grows when you come back (consecutive days), never punished on a gap
   useEffect(()=>{
-    const today=new Date().toISOString().slice(0,10);
-    const yest=new Date(Date.now()-864e5).toISOString().slice(0,10);
+    const today=localDateStr();
+    const yest=localDateStr(new Date(Date.now()-864e5));
     setStreak(s=>{
       if(s.lastVisit===today)return {...s,sessions:s.sessions+1};   // another session, same day
       const streak=s.lastVisit===yest?s.streak+1:1;                 // consecutive day grows it; a gap simply restarts at 1
@@ -1420,6 +1439,7 @@ function App(){
               <input type="range" min="0" max="1" step="0.05" value={sens} onChange={e=>setSens(parseFloat(e.target.value))}/>
               <div className="kf-slabels"><span>rarely</span><span>eager</span></div>
             </>}
+            {garden.lastVisit&&<p className="kf-dim" style={{margin:".5rem 0 0",fontSize:".72rem"}}>Garden last checked on {garden.lastVisit} — visitor sightings refresh once per calendar day.</p>}
             <button className="kf-reset" onClick={resetAll}>Reset progress &amp; settings</button>
           </div>
         </div>
@@ -1790,7 +1810,10 @@ function Snippet({record,addProgress,addGrowth,onBreathe,voiceOn,sketch,onSave,o
       </div>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:".25rem",flexWrap:"wrap",gap:".4rem"}}>
         <p className="kf-dim" style={{margin:0}}>Type every character including closers — like a real terminal. <code>{snip.track}</code></p>
-        <p className="kf-counter" style={{margin:0}}><b>{ks}</b> keys this session</p>
+        <span style={{display:"flex",alignItems:"center",gap:".6rem"}}>
+          <button className="kf-shuffle" onClick={()=>loadNext()} title="Skip to a different line in this track, no penalty">🔀 Try another</button>
+          <p className="kf-counter" style={{margin:0}}><b>{ks}</b> keys this session</p>
+        </span>
       </div>
       <div className={"kf-snip "+(wrong?"wrong":"")} style={{margin:".25rem 0 .5rem"}}>
         {snip.text.split("").map((c,i)=><span key={i} className={i<pos?"done":i===pos?"cur":"pending"}>{c===" "?"\u00A0":c}</span>)}
@@ -2250,8 +2273,11 @@ function GardenScene({unlocked}){
 }
 
 function TodaysVisitors({garden}){
-  const{today,newToday,unlocked}=garden;
-  const picks=today.map(id=>VISITOR_BY_ID[id]).filter(Boolean);
+  const{today,newToday,unlocked,seen}=garden;
+  // Defensive: only show sightings whose species pool is still part of the unlocked habitat
+  // (guards against any future schema change or reset leaving stale ids in `today`).
+  const availableIds=new Set(availableVisitors(unlocked).map(v=>v.id));
+  const picks=today.map(id=>VISITOR_BY_ID[id]).filter(v=>v&&availableIds.has(v.id));
   if(!unlocked.length)return null;
   if(!picks.length){
     return (
@@ -2265,16 +2291,20 @@ function TodaysVisitors({garden}){
     <div className="kf-visit-card">
       <span className="kf-eyebrow">Today's visitors</span>
       <div className="kf-visit-row">
-        {picks.map(v=>(
-          <div key={v.id} className={"kf-visit-chip rarity-"+v.rarity}>
-            {newToday.includes(v.id)&&<span className="kf-visit-new">NEW</span>}
-            <span className="kf-visit-emoji">{v.emoji}</span>
-            <div>
-              <div className="kf-visit-name">{v.name}</div>
-              <div className="kf-visit-fact">{v.fact}</div>
+        {picks.map(v=>{
+          const isNew=newToday.includes(v.id);
+          const label=`${v.name}, a ${v.rarity} sighting. ${v.fact}${isNew?" First time you've spotted this one!":""}`;
+          return (
+            <div key={v.id} className={"kf-visit-chip rarity-"+v.rarity} aria-label={label}>
+              {isNew&&<span className="kf-visit-new">NEW</span>}
+              <span className="kf-visit-emoji" aria-hidden="true">{v.emoji}</span>
+              <div>
+                <div className="kf-visit-name">{v.name}<span className="kf-rarity-tag">{v.rarity}</span></div>
+                <div className="kf-visit-fact">{v.fact}</div>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
@@ -2282,16 +2312,24 @@ function TodaysVisitors({garden}){
 function FieldJournal({seen}){
   const seenSet=new Set(seen);
   const discovered=seen.length;
+  const complete=discovered>=VISITOR_TOTAL;
   return (
     <Collapsible title="Field Journal" subtitle={`${discovered}/${VISITOR_TOTAL} discovered`} defaultOpen={discovered>0}>
+      {complete&&<p style={{margin:"0 0 .6rem",fontSize:".8rem",fontWeight:700,color:"var(--good)"}}>🏅 Master Naturalist — you've spotted every species. New ones may still be added later.</p>}
       <div className="kf-journal-grid">
         {Object.entries(VISITOR_POOL).flatMap(([structId,list])=>list.map(v=>{
           const found=seenSet.has(v.id);
+          const hint=found?null:`Keep growing ${GARDEN_BY_ID[structId].name} to attract more visitors`;
           return (
-            <div key={v.id} className={"kf-journal-entry"+(found?" found":"")+" rarity-"+v.rarity} title={found?v.name:"Keep growing "+GARDEN_BY_ID[structId].name+" to attract more visitors"}>
-              <span className="kf-journal-emoji">{found?v.emoji:"?"}</span>
+            <div key={v.id} className={"kf-journal-entry"+(found?" found":"")+" rarity-"+v.rarity}
+              tabIndex="0" role="group"
+              aria-label={found?`${v.name}, a ${v.rarity} species. ${v.fact}`:`Undiscovered species. ${hint}`}
+              title={found?v.name:hint}>
+              <span className="kf-journal-emoji" aria-hidden="true">{found?v.emoji:"?"}</span>
               <div className="kf-journal-name">{found?v.name:"???"}</div>
+              {found&&v.rarity!=="common"&&<span className="kf-rarity-tag">{v.rarity}</span>}
               {found&&<div className="kf-journal-fact">{v.fact}</div>}
+              {!found&&<div className="kf-journal-hint">🔒 {GARDEN_BY_ID[structId].name}</div>}
             </div>
           );
         }))}

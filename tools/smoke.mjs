@@ -140,6 +140,18 @@ while (steps < 60) {
 ok("no auto-fill — the user types the closers themselves", typedCloser && !$(".kf-snip .auto")[0]);
 ok("clean line triggers celebration", sawCelebrate);
 
+// 4b. "Try another" shuffle — previews a different line in the same track without finishing/track-hopping
+const shuffleBtn = $("button").find(b => b.textContent.includes("Try another"));
+ok("'Try another' shuffle button exists in Snippet mode", !!shuffleBtn);
+const beforeShuffle = $(".kf-snip")[0]?.textContent || "";
+let shuffled = false;
+for (let i = 0; i < 15; i++) {
+  shuffleBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 15));
+  if (($(".kf-snip")[0]?.textContent || "") !== beforeShuffle) { shuffled = true; break; }
+}
+ok("clicking 'Try another' loads a different line (not stuck on the same one)", shuffled);
+
 // 5. settings: gear opens panel; enable breathing to reveal the sensitivity slider
 const gear = $("button").find((b) => b.textContent.trim() === "⚙");
 ok("settings gear exists", !!gear);
@@ -528,6 +540,23 @@ remount({
 await new Promise(r => setTimeout(r, 60));
 const blob12j2 = JSON.parse(window.localStorage.getItem("keygarden.v1") || "{}");
 ok("same-day revisit does not re-roll (today's sighting is stable)", JSON.stringify(blob12j2.garden.today) === JSON.stringify(["wf-monarch"]));
+
+// 12k. Field Journal — all 24 species discovered shows the completion message.
+const ALL_VISITOR_IDS = ["wf-monarch","wf-ladybug","wf-hummingbird","water-frog","water-dove","water-heron",
+  "bh-masonbee","bh-hoverfly","bh-carpenterbee","bug-ladybeetle","bug-cricket","bug-firefly",
+  "berry-waxwing","berry-robin","berry-catbird","oak-chickadee","oak-squirrel","oak-owl",
+  "bat-luna","bat-nightjar","bat-littlebrown","cert-hummingbird2","cert-swallowtail","cert-fox"];
+remount({
+  template: "data", welcomeSeen: true, muted: true, sens: 0, relaxOn: false,
+  garden: { growth: 100, unlocked: ["wf","water","bh","bug","berry","oak","bat","cert"],
+    lastVisit: today12j, today: ["cert-fox"], newToday: [], seen: ALL_VISITOR_IDS }
+});
+await new Promise(r => setTimeout(r, 60));
+const gardenBtn12k = QS("button").find(b => /Garden/.test(b.textContent));
+gardenBtn12k && gardenBtn12k.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+await new Promise(r => setTimeout(r, 60));
+ok("Field Journal shows 24/24 discovered when complete", /24\/24 discovered/.test(QS(".kf-coll-sub")[0]?.textContent || ""));
+ok("Field Journal shows the Master Naturalist completion message", /Master Naturalist/.test(QS("main")[0]?.textContent || ""));
 
 console.log("FIRST DRILL TARGET:", JSON.stringify(firstTarget));
 console.log("FIRST SNIPPET TEXT:", JSON.stringify(snipText));
