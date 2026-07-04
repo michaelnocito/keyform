@@ -503,6 +503,32 @@ try {
 }
 ok("old v1 blob (no progression fields) loads with safe defaults, no throw", staleLoadOk);
 
+// 12j. Field Journal — daily visitor sightings roll once per calendar day from unlocked habitat pools.
+remount({
+  template: "data", welcomeSeen: true, muted: true, sens: 0, relaxOn: false,
+  garden: { growth: 5, unlocked: ["wf"], lastVisit: null, seen: [], today: [], newToday: [] }
+});
+await new Promise(r => setTimeout(r, 80));
+const gardenBtn12j = QS("button").find(b => /Garden/.test(b.textContent));
+gardenBtn12j && gardenBtn12j.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+await new Promise(r => setTimeout(r, 60));
+const blob12j = JSON.parse(window.localStorage.getItem("keygarden.v1") || "{}");
+ok("opening the garden on a fresh day rolls today's visitor(s)", Array.isArray(blob12j.garden?.today) && blob12j.garden.today.length >= 1);
+ok("a freshly-rolled visitor is recorded as seen (Field Journal progress)", blob12j.garden?.seen?.length >= 1);
+ok("today's visitor is announced in the UI", !!QS(".kf-visit-chip")[0]);
+ok("a first-time sighting shows a NEW badge", !!QS(".kf-visit-new")[0]);
+ok("Field Journal shows a discovered/total count", /\d+\/24 discovered/.test(QS(".kf-coll-sub")[0]?.textContent || ""));
+
+// Same calendar day again (lastVisit already today) must NOT re-roll — it's once per day, not once per visit.
+const today12j = blob12j.garden.lastVisit;
+remount({
+  template: "data", welcomeSeen: true, muted: true, sens: 0, relaxOn: false,
+  garden: { growth: 5, unlocked: ["wf"], lastVisit: today12j, today: ["wf-monarch"], newToday: [], seen: ["wf-monarch"] }
+});
+await new Promise(r => setTimeout(r, 60));
+const blob12j2 = JSON.parse(window.localStorage.getItem("keygarden.v1") || "{}");
+ok("same-day revisit does not re-roll (today's sighting is stable)", JSON.stringify(blob12j2.garden.today) === JSON.stringify(["wf-monarch"]));
+
 console.log("FIRST DRILL TARGET:", JSON.stringify(firstTarget));
 console.log("FIRST SNIPPET TEXT:", JSON.stringify(snipText));
 console.log("");

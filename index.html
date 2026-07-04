@@ -346,6 +346,26 @@
   .kf-ladder-ic{flex:0 0 1.1rem;font-size:.88rem;text-align:center;line-height:1.4;}
   .kf-ladder-name{font-weight:700;font-size:.78rem;color:var(--ink);}
   .kf-ladder-fact{font-size:.67rem;color:var(--dim);margin:.05rem 0 0;line-height:1.4;font-style:italic;}
+  /* Today's visitors — daily surprise sightings from the unlocked habitat pools */
+  .kf-visit-card{margin:.7rem 0;padding:.7rem .8rem;border-radius:11px;background:var(--accent-bg);border:1px solid var(--accent-bd);}
+  .kf-visit-empty{background:var(--sheet-head);border:1px solid var(--line);}
+  .kf-visit-row{display:flex;flex-direction:column;gap:.5rem;margin-top:.4rem;}
+  .kf-visit-chip{position:relative;display:flex;align-items:flex-start;gap:.55rem;padding:.45rem .6rem;border-radius:9px;background:var(--panel);border:1px solid var(--line);animation:fade .4s ease;}
+  .kf-visit-chip.rarity-uncommon{border-color:#c9a94a;background:linear-gradient(180deg,#fffdf6,var(--panel));}
+  .kf-visit-chip.rarity-rare{border-color:#a855f7;background:linear-gradient(180deg,#faf5ff,var(--panel));box-shadow:0 0 0 1px rgba(168,85,247,.15);}
+  .kf-visit-new{position:absolute;top:-7px;right:-6px;background:var(--accent);color:#fff;font-size:.58rem;font-weight:800;letter-spacing:.04em;padding:.12rem .38rem;border-radius:999px;box-shadow:0 2px 6px rgba(47,109,240,.4);}
+  .kf-visit-emoji{font-size:1.3rem;line-height:1.3;}
+  .kf-visit-name{font-weight:700;font-size:.82rem;color:var(--ink);text-transform:capitalize;}
+  .kf-visit-fact{font-size:.7rem;color:var(--dim);line-height:1.4;margin-top:.1rem;}
+  /* Field Journal — a Pokédex-style collection grid of every visitor species */
+  .kf-journal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.5rem;}
+  .kf-journal-entry{text-align:center;padding:.55rem .4rem;border-radius:9px;background:var(--sheet-head);border:1px solid var(--line);opacity:.55;}
+  .kf-journal-entry.found{opacity:1;background:var(--panel);}
+  .kf-journal-entry.found.rarity-uncommon{border-color:#c9a94a;}
+  .kf-journal-entry.found.rarity-rare{border-color:#a855f7;}
+  .kf-journal-emoji{display:block;font-size:1.4rem;margin-bottom:.15rem;}
+  .kf-journal-name{font-size:.66rem;font-weight:700;color:var(--ink);text-transform:capitalize;line-height:1.25;}
+  .kf-journal-fact{font-size:.6rem;color:var(--dim);margin-top:.2rem;line-height:1.3;}
   /* Unlock toast (bottom-right, auto-dismisses) */
   .kf-unlock-toast{position:fixed;bottom:1.5rem;right:1.5rem;z-index:60;background:var(--panel);border:1px solid var(--good-bd);border-left:4px solid var(--good);border-radius:12px;box-shadow:0 8px 28px -8px rgba(26,127,55,.3);padding:.6rem .85rem .55rem;max-width:270px;cursor:pointer;animation:fade .4s ease;}
   .kf-unlock-head{font-weight:700;font-size:.82rem;color:var(--good);margin:0 0 .12rem;}
@@ -973,13 +993,90 @@ const GARDEN_LADDER=[
    fact:"Skip pesticides — they kill the very insects and birds you're trying to attract."},
 ];
 const GARDEN_BY_ID=Object.fromEntries(GARDEN_LADDER.map(l=>[l.id,l]));
-const blankGarden=()=>({growth:0,unlocked:[],lastVisit:null});
+
+/* ── Field Journal: daily visitor sightings, layered on the habitat ladder ──
+   Each unlocked structure attracts a small pool of visiting species. Opening
+   the garden on a new calendar day rolls 1-2 sightings (rarity-weighted) from
+   every pool unlocked so far — a reason to check in even on a light day, and
+   a collection (the Journal) that fills in over time. Building more structures
+   both grows the scene AND widens the pool, so the two loops reinforce each other. */
+const VISITOR_POOL={
+  wf:[
+    {id:"wf-monarch",name:"a monarch butterfly",emoji:"🦋",rarity:"common",fact:"Monarchs travel up to 3,000 miles on migration — fueled entirely by nectar."},
+    {id:"wf-ladybug",name:"a ladybug",emoji:"🐞",rarity:"common",fact:"A single ladybug can eat about 5,000 aphids in its lifetime."},
+    {id:"wf-hummingbird",name:"a hummingbird",emoji:"🐦",rarity:"rare",fact:"A hummingbird's heart can beat over 1,200 times a minute in flight."},
+  ],
+  water:[
+    {id:"water-frog",name:"a tree frog",emoji:"🐸",rarity:"common",fact:"Frogs breathe partly through their skin — it has to stay moist to work."},
+    {id:"water-dove",name:"a mourning dove",emoji:"🕊️",rarity:"common",fact:"Doves can drink by suction, without tilting their heads back like most birds."},
+    {id:"water-heron",name:"a green heron",emoji:"🦩",rarity:"rare",fact:"Green herons are one of the few birds known to use tools — dropping bait to lure fish."},
+  ],
+  bh:[
+    {id:"bh-masonbee",name:"a mason bee",emoji:"🐝",rarity:"common",fact:"Mason bees are gentle, mostly stingless, and pollinate more per visit than honeybees."},
+    {id:"bh-hoverfly",name:"a hoverfly",emoji:"🪰",rarity:"common",fact:"Hoverflies mimic bee coloring for protection but can't sting at all."},
+    {id:"bh-carpenterbee",name:"a carpenter bee",emoji:"🐝",rarity:"uncommon",fact:"Carpenter bees drill nest tunnels so precise they're often mistaken for machine work."},
+  ],
+  bug:[
+    {id:"bug-ladybeetle",name:"an Asian lady beetle",emoji:"🐞",rarity:"common",fact:"Ground-feeding birds rely on the insects sheltering in leaf litter through winter."},
+    {id:"bug-cricket",name:"a field cricket",emoji:"🦗",rarity:"common",fact:"Crickets chirp faster in warmer weather — you can roughly estimate temperature by counting chirps."},
+    {id:"bug-firefly",name:"a firefly",emoji:"✨",rarity:"uncommon",fact:"Fireflies flash in patterns unique to their species — it's how they find the right mate in the dark."},
+  ],
+  berry:[
+    {id:"berry-waxwing",name:"a cedar waxwing",emoji:"🐦",rarity:"uncommon",fact:"Waxwings travel in tight flocks and can occasionally get tipsy on fermented berries."},
+    {id:"berry-robin",name:"an American robin",emoji:"🐦",rarity:"common",fact:"Robins can find worms mostly by sight and vibration, not smell."},
+    {id:"berry-catbird",name:"a gray catbird",emoji:"🐦",rarity:"rare",fact:"Catbirds can mimic other birds' songs, weaving them into their own — like a mixtape."},
+  ],
+  oak:[
+    {id:"oak-chickadee",name:"a chickadee",emoji:"🐦",rarity:"common",fact:"Chickadees cache thousands of seeds each fall and remember most of the hiding spots."},
+    {id:"oak-squirrel",name:"a gray squirrel",emoji:"🐿️",rarity:"common",fact:"Squirrels 'plant' extra acorns as they cache them — accidentally growing new oaks."},
+    {id:"oak-owl",name:"a screech owl",emoji:"🦉",rarity:"rare",fact:"Screech owls are small enough to nest in an old woodpecker hole in a mature oak."},
+  ],
+  bat:[
+    {id:"bat-luna",name:"a luna moth",emoji:"🌙",rarity:"uncommon",fact:"Luna moths have no mouths as adults — they live for about a week, purely to reproduce."},
+    {id:"bat-nightjar",name:"a nightjar",emoji:"🌌",rarity:"uncommon",fact:"Nightjars are so well camouflaged on the ground that people can walk right past a nesting one."},
+    {id:"bat-littlebrown",name:"a little brown bat",emoji:"🦇",rarity:"rare",fact:"A little brown bat can eat over 1,000 mosquito-sized insects in a single hour."},
+  ],
+  cert:[
+    {id:"cert-hummingbird2",name:"a ruby-throated hummingbird",emoji:"🐦",rarity:"uncommon",fact:"They're the only hummingbird species that regularly breeds east of the Mississippi."},
+    {id:"cert-swallowtail",name:"a swallowtail butterfly",emoji:"🦋",rarity:"uncommon",fact:"Swallowtail caterpillars smell faintly like rotten fruit to predators — a defense, not an accident."},
+    {id:"cert-fox",name:"a red fox",emoji:"🦊",rarity:"rare",fact:"A fully certified habitat has enough food, water, and cover to occasionally draw in a passing fox."},
+  ],
+};
+const VISITOR_BY_ID=Object.fromEntries(Object.values(VISITOR_POOL).flat().map(v=>[v.id,v]));
+const VISITOR_TOTAL=Object.keys(VISITOR_BY_ID).length;
+const RARITY_WEIGHT={common:70,uncommon:25,rare:8};
+const availableVisitors=(unlocked)=>unlocked.flatMap(id=>VISITOR_POOL[id]||[]);
+function pickWeighted(pool){
+  const weighted=pool.map(v=>({v,w:RARITY_WEIGHT[v.rarity]||10}));
+  const tot=weighted.reduce((s,x)=>s+x.w,0);
+  let r=Math.random()*tot;
+  for(const{v,w}of weighted){r-=w;if(r<=0)return v;}
+  return weighted[weighted.length-1].v;
+}
+function rollVisitors(unlocked){
+  const pool=availableVisitors(unlocked);
+  if(!pool.length)return [];
+  const count=pool.length>1&&Math.random()<0.3?2:1; // usually one surprise, sometimes two
+  const picks=[];const ids=new Set();let guard=0;
+  while(picks.length<count&&guard<20){
+    guard++;
+    const v=pickWeighted(pool);
+    if(ids.has(v.id))continue;
+    ids.add(v.id);picks.push(v);
+  }
+  return picks;
+}
+
+const blankGarden=()=>({growth:0,unlocked:[],lastVisit:null,seen:[],today:[],newToday:[]});
 const loadGarden=()=>{
   const g=store.load().garden;
   if(!g||typeof g!=="object")return blankGarden();
   return{growth:Math.max(0,Number(g.growth)||0),
     unlocked:Array.isArray(g.unlocked)?g.unlocked.filter(id=>GARDEN_BY_ID[id]):[],
-    lastVisit:g.lastVisit||null};
+    lastVisit:g.lastVisit||null,
+    seen:Array.isArray(g.seen)?g.seen.filter(id=>VISITOR_BY_ID[id]):[],
+    today:Array.isArray(g.today)?g.today.filter(id=>VISITOR_BY_ID[id]):[],
+    newToday:Array.isArray(g.newToday)?g.newToday.filter(id=>VISITOR_BY_ID[id]):[]};
 };
 
 const blankSketch=()=>({current:Math.floor(Math.random()*SKETCHES.length),strokes:0,finished:[],pending:null});
@@ -1103,6 +1200,14 @@ function App(){
       if(s.lastVisit===today)return {...s,sessions:s.sessions+1};   // another session, same day
       const streak=s.lastVisit===yest?s.streak+1:1;                 // consecutive day grows it; a gap simply restarts at 1
       return {lastVisit:today,streak,days:s.days+1,sessions:s.sessions+1};
+    });
+    // one roll of the day: fresh visitor sightings from every habitat structure unlocked so far
+    setGarden(g=>{
+      if(g.lastVisit===today)return g;
+      const picks=rollVisitors(g.unlocked);
+      const freshIds=picks.map(v=>v.id).filter(id=>!g.seen.includes(id));
+      const seen=[...new Set([...g.seen,...picks.map(v=>v.id)])];
+      return {...g,lastVisit:today,today:picks.map(v=>v.id),newToday:freshIds,seen};
     });
   },[]);
   const saveTimer=useRef(0);
@@ -2078,6 +2183,56 @@ function GardenScene({unlocked}){
   );
 }
 
+function TodaysVisitors({garden}){
+  const{today,newToday,unlocked}=garden;
+  const picks=today.map(id=>VISITOR_BY_ID[id]).filter(Boolean);
+  if(!unlocked.length)return null;
+  if(!picks.length){
+    return (
+      <div className="kf-visit-card kf-visit-empty">
+        <span className="kf-eyebrow">Today's visitors</span>
+        <p className="kf-dim" style={{margin:".3rem 0 0"}}>Nothing's stopped by yet today — keep building the habitat and something will.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="kf-visit-card">
+      <span className="kf-eyebrow">Today's visitors</span>
+      <div className="kf-visit-row">
+        {picks.map(v=>(
+          <div key={v.id} className={"kf-visit-chip rarity-"+v.rarity}>
+            {newToday.includes(v.id)&&<span className="kf-visit-new">NEW</span>}
+            <span className="kf-visit-emoji">{v.emoji}</span>
+            <div>
+              <div className="kf-visit-name">{v.name}</div>
+              <div className="kf-visit-fact">{v.fact}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+function FieldJournal({seen}){
+  const seenSet=new Set(seen);
+  const discovered=seen.length;
+  return (
+    <Collapsible title="Field Journal" subtitle={`${discovered}/${VISITOR_TOTAL} discovered`} defaultOpen={discovered>0}>
+      <div className="kf-journal-grid">
+        {Object.entries(VISITOR_POOL).flatMap(([structId,list])=>list.map(v=>{
+          const found=seenSet.has(v.id);
+          return (
+            <div key={v.id} className={"kf-journal-entry"+(found?" found":"")+" rarity-"+v.rarity} title={found?v.name:"Keep growing "+GARDEN_BY_ID[structId].name+" to attract more visitors"}>
+              <span className="kf-journal-emoji">{found?v.emoji:"?"}</span>
+              <div className="kf-journal-name">{found?v.name:"???"}</div>
+              {found&&<div className="kf-journal-fact">{v.fact}</div>}
+            </div>
+          );
+        }))}
+      </div>
+    </Collapsible>
+  );
+}
 function Garden({garden}){
   const{growth,unlocked}=garden;
   const done=GARDEN_LADDER.filter(l=>unlocked.includes(l.id));
@@ -2088,6 +2243,7 @@ function Garden({garden}){
     <section className="kf-card kf-fade kf-garden-wrap">
       <div className="kf-eyebrow">Your garden</div>
       <GardenScene unlocked={unlocked}/>
+      <TodaysVisitors garden={garden}/>
       {next?(
         <div className="kf-garden-prog-wrap">
           <div className="kf-garden-progbar"><i style={{width:Math.round(prog*100)+"%"}}/></div>
@@ -2114,6 +2270,7 @@ function Garden({garden}){
           );
         })}
       </div>
+      <FieldJournal seen={garden.seen}/>
     </section>
   );
 }
