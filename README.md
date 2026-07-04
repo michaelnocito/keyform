@@ -19,6 +19,10 @@ Want it as an app on your taskbar? Open the link in **Chrome or Edge**, then cli
 
 A built-in **How it works** card (the **?** in the nav, open on your first visit) explains all of this in the app, including how to tune or silence the relax prompt.
 
+## Free vs. Industry Pack
+
+**Data & Analytics** and **General** are free forever — full drill/snippet/garden/sketch experience, no catch. **Healthcare, Software / Web Dev, Cybersecurity / IT, and Finance / Accounting** are the **Industry Pack**: a one-time [Buy Me a Coffee](https://buymeacoffee.com/michaelnocito) purchase unlocks all four for this browser (client-side unlock code, same pattern as the Analyst Prep Kit's All-Access Pass — see `PASS_CODE_TARGET` in `index.html`).
+
 It also gives gentle, non-punishing feedback: a soft sound and a small visual on the moments that matter (a clean line, a clean streak), a quiet "soft-no" on a miss, plain-language coaching when you slip (*"You hit P — `]` is just to the right"*), and an optional breathe-prompt if it notices you tensing up.
 
 ## How to use it (60 seconds)
