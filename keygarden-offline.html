@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6C09BL3WH1"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-6C09BL3WH1');
+  </script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Keygarden — symbol typing trainer (offline)</title>
@@ -389,22 +397,6 @@
   .kf-fieldbtn.on .kf-fieldbtn-label,.kf-fieldbtn.on .kf-fieldbtn-blurb{color:#fff;}
   .kf-fieldbtn-label{font-weight:700;font-size:.82rem;color:var(--ink);}
   .kf-fieldbtn-blurb{font-size:.66rem;color:var(--dim);margin-top:.1rem;}
-  .kf-fieldbtn.locked,.kf-pickbtn.locked{opacity:.72;}
-  .kf-lock{font-size:.72rem;margin-left:.3rem;vertical-align:1px;}
-  .kf-pass-status{margin-top:.9rem;padding-top:.8rem;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:.5rem;align-items:flex-start;}
-  .kf-pass-ok{font-size:.8rem;font-weight:700;color:var(--good);}
-  .kf-pass-err{font-size:.78rem;color:var(--bad);}
-  .kf-pass-cta{font-family:inherit;font-size:.78rem;font-weight:700;color:#fff;background:var(--accent);border:none;border-radius:8px;padding:.45rem .8rem;cursor:pointer;transition:.15s;}
-  .kf-pass-cta:hover{background:var(--accent-d);}
-  /* ── Premium gate (Industry Pack paywall) ── */
-  .kf-gate{width:100%;max-width:420px;align-self:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px -18px rgba(20,30,50,.45);padding:1.6rem 1.5rem;text-align:center;}
-  .kf-gate-icon{width:44px;height:44px;margin:0 auto .7rem;border-radius:50%;background:var(--accent-bg);border:1px solid var(--accent-bd);display:flex;align-items:center;justify-content:center;font-size:1.2rem;}
-  .kf-gate-buy{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;font-size:.86rem;padding:.6rem 1.1rem;border-radius:8px;margin:.2rem 0 1rem;transition:.15s;}
-  .kf-gate-buy:hover{background:var(--accent-d);}
-  .kf-gate-unlock{display:flex;gap:.5rem;}
-  .kf-gate-unlock input{flex:1;font-family:inherit;font-size:.82rem;padding:.5rem .7rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);}
-  .kf-gate-unlock button{font-family:inherit;font-size:.82rem;font-weight:700;color:var(--accent-d);background:transparent;border:1px solid var(--accent-bd);border-radius:8px;padding:.5rem .9rem;cursor:pointer;transition:.15s;}
-  .kf-gate-unlock button:hover{background:var(--accent-bg);}
   /* ── Footer: kit links + portfolio ── */
   .kf-footer{max-width:var(--stage-max);margin:0 auto;padding:.6rem .9rem 1.2rem;text-align:center;}
   .kf-footer-link{font-size:.72rem;font-weight:600;color:var(--dim);text-decoration:none;border-bottom:1px solid transparent;transition:.15s;}
@@ -1231,7 +1223,6 @@ const TEMPLATES = [{
   id: "healthcare",
   label: "Healthcare",
   blurb: "Charting: doses, units, vitals",
-  premium: true,
   symbols: mk([".", "-", "/", ":", "(", ")", "%", '"']),
   tracks: ["Mixed", "Vitals", "Meds", "Notes"],
   snippets: [{
@@ -1315,7 +1306,6 @@ const TEMPLATES = [{
   id: "software",
   label: "Software / Web Dev",
   blurb: "Code: brackets, arrows, operators",
-  premium: true,
   symbols: mk([";", "=", "/", "*", "[", "]", "(", ")", '"', "<", ">", "{", "}"]),
   tracks: ["Mixed", "JavaScript", "HTML", "CSS"],
   snippets: [{
@@ -1399,7 +1389,6 @@ const TEMPLATES = [{
   id: "cyber",
   label: "Cybersecurity / IT",
   blurb: "Shell, configs, addresses",
-  premium: true,
   symbols: mk([".", "-", "/", ":", "@", "=", "*", "|", "~", "\\"]),
   tracks: ["Mixed", "Shell", "Network", "Logs"],
   snippets: [{
@@ -1475,7 +1464,6 @@ const TEMPLATES = [{
   id: "finance",
   label: "Finance / Accounting",
   blurb: "Spreadsheets, figures, formulas",
-  premium: true,
   symbols: mk([".", ",", "-", ":", "=", "(", ")", "%", "$", "*", "+"]),
   tracks: ["Mixed", "Formulas", "Figures", "Reports"],
   snippets: [{
@@ -2160,41 +2148,6 @@ const store = {
   }
 };
 
-/* ── Premium pass (client-side unlock) ──
-   Data & Analytics and General fields are free forever. The other 4 fields
-   (Healthcare, Software, Cybersecurity, Finance) are the Industry Pack: a
-   Buy Me a Coffee purchase's post-purchase message contains the code below,
-   pasted into the gate to unlock all 4 for this browser, no expiry.
-   Same djb2-hash pattern as the Analyst Prep Kit's apk-pass.js — best-effort
-   client-side gate, acceptable at this price point. */
-const PASS_KEY = "keygarden.pass";
-const PASS_CODE_TARGET = 1141124645; // djb2 hash of "KEYGARDEN-INDUSTRY-2026" — set this as the BMC post-purchase code
-const PASS_BMC_URL = "https://buymeacoffee.com/michaelnocito"; // TODO: swap for the Keygarden Industry Pack product link once created
-function djb2(s) {
-  let n = 5381;
-  for (let i = 0; i < s.length; i++) n = (n << 5) + n + s.charCodeAt(i) >>> 0;
-  return n;
-}
-const pass = {
-  isUnlocked() {
-    try {
-      return localStorage.getItem(PASS_KEY) === "1";
-    } catch (e) {
-      return false;
-    }
-  },
-  unlock(code) {
-    if (djb2(String(code).trim().toUpperCase()) === PASS_CODE_TARGET) {
-      try {
-        localStorage.setItem(PASS_KEY, "1");
-      } catch (e) {}
-      return true;
-    }
-    return false;
-  }
-};
-const isFieldLocked = tpl => !!(tpl && tpl.premium && !pass.isUnlocked());
-
 /* ── stats ── */
 // Per-template stats: keyed by template id under store.load().templates[id].stats
 // blankStats/loadStats use the ACTIVE template's symbol set.
@@ -2581,8 +2534,6 @@ function App() {
     return typeof s === "number" ? s : 0.4;
   });
   const [showSet, setShowSet] = useState(false);
-  const [gateFor, setGateFor] = useState(null); // template id awaiting unlock, or null
-  const [unlocked, setUnlocked] = useState(pass.isUnlocked());
   const [welcome, setWelcome] = useState(() => !store.load().welcomeSeen); // shown first visit, reopen via ?
   const [streak, setStreak] = useState(loadStreak);
   const [focusKeys, setFocusKeys] = useState(null); // when set, Drill practices only these (the most-missed) keys
@@ -2784,13 +2735,6 @@ function App() {
   }, []);
   const chooseTemplate = useCallback(id => {
     if (!TPL_BY_ID[id]) return;
-    if (isFieldLocked(TPL_BY_ID[id])) {
-      if (window.gtag) gtag('event', 'pass_gate_view', {
-        field: id
-      });
-      setGateFor(id);
-      return;
-    }
     applyTemplate(id);
     setStats(loadStatsFor(id));
     setTier(loadTierFor(id)); // each field has its own tier progression
@@ -2803,17 +2747,6 @@ function App() {
       template: id
     });
   }, []);
-  const unlockPass = useCallback(code => {
-    const ok = pass.unlock(code);
-    if (ok) {
-      setUnlocked(true);
-      if (window.gtag) gtag('event', 'pass_unlock', {});
-      const target = gateFor;
-      setGateFor(null);
-      if (target) chooseTemplate(target);
-    }
-    return ok;
-  }, [gateFor, chooseTemplate]);
   // EVERY keystroke unfolds the drawing a little (more when correct), so it draws live as you type
   const addProgress = useCallback(ok => setSketch(s => {
     if (s.pending != null) return s; // finished drawing waiting on a save/delete choice — pause
@@ -2952,10 +2885,6 @@ function App() {
     }), breathe > 0 && /*#__PURE__*/React.createElement(BreatheOverlay, {
       cycles: breathe,
       onClose: closeBreathe
-    }), gateFor && /*#__PURE__*/React.createElement(PremiumGate, {
-      fieldId: gateFor,
-      onUnlock: unlockPass,
-      onClose: () => setGateFor(null)
     }), /*#__PURE__*/React.createElement("header", {
       className: "kf-topbar"
     }, /*#__PURE__*/React.createElement("div", {
@@ -3096,10 +3025,6 @@ function App() {
   }), newUnlock && /*#__PURE__*/React.createElement(GardenUnlockToast, {
     step: newUnlock,
     onClose: () => setNewUnlock(null)
-  }), gateFor && /*#__PURE__*/React.createElement(PremiumGate, {
-    fieldId: gateFor,
-    onUnlock: unlockPass,
-    onClose: () => setGateFor(null)
   }), showSet && /*#__PURE__*/React.createElement("div", {
     className: "kf-settings-wrap",
     onClick: e => {
@@ -3116,35 +3041,18 @@ function App() {
     className: "kf-fieldgrid"
   }, TEMPLATES.map(t => /*#__PURE__*/React.createElement("button", {
     key: t.id,
-    className: "kf-fieldbtn" + (t.id === tplId ? " on" : "") + (isFieldLocked(t) ? " locked" : ""),
+    className: "kf-fieldbtn" + (t.id === tplId ? " on" : ""),
     onClick: () => chooseTemplate(t.id)
   }, /*#__PURE__*/React.createElement("span", {
     className: "kf-fieldbtn-label"
-  }, t.label, isFieldLocked(t) && /*#__PURE__*/React.createElement("span", {
-    className: "kf-lock",
-    title: "Industry Pack \u2014 premium"
-  }, "\uD83D\uDD12")), /*#__PURE__*/React.createElement("span", {
+  }, t.label), /*#__PURE__*/React.createElement("span", {
     className: "kf-fieldbtn-blurb"
   }, t.blurb)))), /*#__PURE__*/React.createElement("p", {
     className: "kf-dim",
     style: {
       margin: ".4rem 0 .9rem"
     }
-  }, "Switching keeps each field's progress separate. Your garden and sketches stay shared."), /*#__PURE__*/React.createElement("div", {
-    className: "kf-pass-status"
-  }, unlocked ? /*#__PURE__*/React.createElement("span", {
-    className: "kf-pass-ok"
-  }, "\u2713 Industry Pack unlocked \u2014 all 6 fields available") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
-    className: "kf-dim"
-  }, "Data & Analytics and General are free forever. Healthcare, Software, Cybersecurity, and Finance are the Industry Pack."), /*#__PURE__*/React.createElement("button", {
-    className: "kf-pass-cta",
-    onClick: () => {
-      if (window.gtag) gtag('event', 'pass_gate_view', {
-        field: 'settings'
-      });
-      setGateFor("healthcare");
-    }
-  }, "Unlock the Industry Pack"))), /*#__PURE__*/React.createElement("label", {
+  }, "Switching keeps each field's progress separate. Your garden and sketches stay shared."), /*#__PURE__*/React.createElement("label", {
     style: {
       display: "block",
       marginBottom: ".15rem"
@@ -4137,7 +4045,7 @@ const buildFeatures = tpl => {
   return [{
     ic: "⌘",
     name: "Pick your field",
-    body: /*#__PURE__*/React.createElement(React.Fragment, null, "Pick from ", /*#__PURE__*/React.createElement("b", null, "Data & Analytics, General, Healthcare, Software / Web, Cybersecurity, or Finance"), " \u2014 each field practices the symbols you actually type. Data & Analytics and General are free forever; the other four are the Industry Pack. Switch anytime by clicking the field name in the top bar. ", /*#__PURE__*/React.createElement("span", {
+    body: /*#__PURE__*/React.createElement(React.Fragment, null, "Pick from ", /*#__PURE__*/React.createElement("b", null, "Data & Analytics, General, Healthcare, Software / Web, Cybersecurity, or Finance"), " \u2014 each field practices the symbols you actually type. Switch anytime by clicking the field name in the top bar. ", /*#__PURE__*/React.createElement("span", {
       className: "kf-feat-step"
     }, "You get:"), " a trainer tuned to the work in front of you, not a generic one.")
   }, {
@@ -4180,84 +4088,6 @@ const buildFeatures = tpl => {
     body: /*#__PURE__*/React.createElement(React.Fragment, null, "Want it on your taskbar? In Chrome or Edge, click the ", /*#__PURE__*/React.createElement("b", null, "Install app"), " pill in the top bar (or the install icon in your address bar). Keygarden becomes a real Start Menu shortcut, runs in its own window, and works offline.")
   }];
 };
-function PremiumGate({
-  fieldId,
-  onUnlock,
-  onClose
-}) {
-  const [code, setCode] = useState("");
-  const [msg, setMsg] = useState(null); // {ok,text}
-  const tpl = TPL_BY_ID[fieldId];
-  const submit = () => {
-    if (onUnlock(code)) {
-      setMsg({
-        ok: true,
-        text: "Unlocked! Loading your field…"
-      });
-    } else {
-      setMsg({
-        ok: false,
-        text: "That code didn't match — check for typos or trailing spaces."
-      });
-    }
-  };
-  return /*#__PURE__*/React.createElement("div", {
-    className: "kf-settings-wrap",
-    onClick: e => {
-      if (e.target === e.currentTarget) onClose();
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "kf-gate kf-fade"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "kf-gate-icon"
-  }, "\uD83D\uDD12"), /*#__PURE__*/React.createElement("h2", {
-    style: {
-      margin: "0 0 .35rem",
-      fontSize: "1.3rem"
-    }
-  }, tpl ? tpl.label : "This field", " is part of the Industry Pack"), /*#__PURE__*/React.createElement("p", {
-    className: "kf-dim",
-    style: {
-      margin: "0 0 1rem"
-    }
-  }, "Data & Analytics and General stay free, always. The Industry Pack unlocks Healthcare, Software, Cybersecurity, and Finance \u2014 same calm drills, tuned to each field's real symbols."), /*#__PURE__*/React.createElement("a", {
-    className: "kf-gate-buy",
-    href: PASS_BMC_URL,
-    target: "_blank",
-    rel: "noopener",
-    onClick: () => {
-      if (window.gtag) gtag('event', 'pass_buy_click', {
-        field: fieldId
-      });
-    }
-  }, "Get the Industry Pack \u2192"), /*#__PURE__*/React.createElement("div", {
-    className: "kf-gate-unlock"
-  }, /*#__PURE__*/React.createElement("input", {
-    type: "text",
-    value: code,
-    placeholder: "Have a code? Paste it here",
-    autoComplete: "off",
-    onChange: e => setCode(e.target.value),
-    onKeyDown: e => {
-      if (e.key === "Enter") submit();
-    }
-  }), /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    onClick: submit
-  }, "Unlock")), msg && /*#__PURE__*/React.createElement("p", {
-    className: msg.ok ? "kf-pass-ok" : "kf-pass-err",
-    style: {
-      fontSize: ".78rem",
-      margin: ".5rem 0 0"
-    }
-  }, msg.text), /*#__PURE__*/React.createElement("button", {
-    className: "kf-picker-back",
-    style: {
-      marginTop: "1rem"
-    },
-    onClick: onClose
-  }, "\u2190 Back")));
-}
 function Welcome({
   onStart,
   onClose,
@@ -5418,18 +5248,15 @@ function Picker({
       margin: "0 0 1.1rem",
       maxWidth: "560px"
     }
-  }, "Keygarden grows your typing for the symbols your field actually runs on. ", current ? "Switching keeps each field's stats separate — your garden and sketches stay shared." : "Pick one to start — you can switch anytime by clicking the field name in the top bar.", " Data & Analytics and General are free forever; the rest are the Industry Pack \uD83D\uDD12."), /*#__PURE__*/React.createElement("div", {
+  }, "Keygarden grows your typing for the symbols your field actually runs on. ", current ? "Switching keeps each field's stats separate — your garden and sketches stay shared." : "Pick one to start — you can switch anytime by clicking the field name in the top bar."), /*#__PURE__*/React.createElement("div", {
     className: "kf-pickergrid"
   }, TEMPLATES.map(t => /*#__PURE__*/React.createElement("button", {
     key: t.id,
-    className: "kf-pickbtn" + (t.id === current ? " current" : "") + (isFieldLocked(t) ? " locked" : ""),
+    className: "kf-pickbtn" + (t.id === current ? " current" : ""),
     onClick: () => onPick(t.id)
   }, /*#__PURE__*/React.createElement("span", {
     className: "kf-pickbtn-label"
-  }, t.label, isFieldLocked(t) && /*#__PURE__*/React.createElement("span", {
-    className: "kf-lock",
-    title: "Industry Pack \u2014 premium"
-  }, "\uD83D\uDD12")), /*#__PURE__*/React.createElement("span", {
+  }, t.label), /*#__PURE__*/React.createElement("span", {
     className: "kf-pickbtn-blurb"
   }, t.blurb), /*#__PURE__*/React.createElement("span", {
     className: "kf-pickbtn-syms"

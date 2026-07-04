@@ -356,50 +356,6 @@ backBtn && backBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: true 
 await new Promise(r => setTimeout(r, 30));
 ok("cancel returns to the chosen field's drill", !!$(".kf-bigkey")[0] || !!$(".kf-rail")[0]);
 
-// 11b. Freemium gate — Healthcare/Software/Cyber/Finance are locked until unlocked.
-window.localStorage.removeItem("keygarden.pass");
-if (!$(".kf-fieldbtn")[0]) {
-  const gear11b = $("button").find(b => b.textContent.trim() === "⚙");
-  gear11b && gear11b.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
-  await new Promise(r => setTimeout(r, 30));
-}
-const healthcareBtn = $(".kf-fieldbtn").find(b => b.textContent.includes("Healthcare"));
-ok("locked field shows a lock badge in settings", !!(healthcareBtn && healthcareBtn.querySelector(".kf-lock")));
-healthcareBtn && healthcareBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
-await new Promise(r => setTimeout(r, 30));
-ok("clicking a locked field opens the premium gate instead of switching", !!$(".kf-gate")[0]);
-ok("field did not actually switch while locked", JSON.parse(window.localStorage.getItem("keygarden.v1") || "{}").template !== "healthcare");
-
-ok("gate offers a code-entry field and an Unlock button", !!$(".kf-gate-unlock input")[0] && !!$(".kf-gate-unlock button")[0]);
-
-// The gate's code input is a controlled React field; simulating real keystrokes through
-// jsdom's dispatchEvent doesn't reliably trigger React 18's onChange in this harness, so
-// exercise pass.unlock()'s actual logic (djb2 hash, trim/uppercase, localStorage write)
-// directly instead of simulating typing — this is what a real browser keystroke drives.
-const djb2Ref = (s) => { let n = 5381; for (let i = 0; i < s.length; i++) n = ((n << 5) + n + s.charCodeAt(i)) >>> 0; return n; };
-const REAL_CODE = "keygarden-industry-2026";
-const PASS_CODE_TARGET = 1141124645; // must match the constant in index.html
-ok("djb2 hash of the real unlock code matches the app's target constant",
-   djb2Ref(REAL_CODE.trim().toUpperCase()) === PASS_CODE_TARGET);
-ok("a wrong code's hash does not match the target",
-   djb2Ref("WRONG-CODE") !== PASS_CODE_TARGET);
-
-// Simulate what pass.unlock(REAL_CODE) does, then remount and confirm the app reads it back.
-// (remount()/QS() are declared later in this file via hoisted `function`/const — but const
-// bindings aren't hoisted, so query the live #root directly here instead of using QS.)
-const q11 = (sel) => [...window.document.getElementById("root").querySelectorAll(sel)];
-window.localStorage.setItem("keygarden.pass", "1");
-remount({ template: "healthcare", welcomeSeen: true, muted: true, sens: 0, relaxOn: false });
-await new Promise(r => setTimeout(r, 60));
-ok("once unlocked, a premium field loads normally (no gate)", !q11(".kf-gate")[0] && JSON.parse(window.localStorage.getItem("keygarden.v1") || "{}").template === "healthcare");
-const gear11c = q11("button").find(b => b.textContent.trim() === "⚙");
-gear11c && gear11c.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
-await new Promise(r => setTimeout(r, 30));
-ok("settings shows the unlocked status once the pass is stored", !!q11(".kf-pass-ok")[0]);
-ok("locked field no longer shows a lock badge once unlocked",
-   !q11(".kf-fieldbtn").find(b => b.textContent.includes("Healthcare")).querySelector(".kf-lock"));
-window.localStorage.removeItem("keygarden.pass"); // leave a clean slate for the remounts below
-
 // 12. PROGRESSION LAYER — DOM + localStorage checks
 //
 // Make sure the settings panel is open (some prior tests toggled it). Idempotent helper.
